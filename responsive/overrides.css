@@ -1,0 +1,347 @@
+
+/* ==========================================================================
+   RESPONSIVE LAYER — added on top of the desktop-first inline styles.
+   Inline styles win over stylesheets, so these overrides use !important and
+   attribute selectors that match the rendered style attribute.
+   Scoped to `screen` so the print/PDF layout is untouched.
+   ========================================================================== */
+
+/* ---- tier 1: below full desktop (<=1024px) ---- */
+@media screen and (max-width: 1024px) {
+  /* "how the program works": 250px sidebar + diagram -> stacked */
+  [style*="grid-template-columns: 250px 1fr"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 22px !important;
+  }
+  main {
+    padding-left: 24px !important;
+    padding-right: 24px !important;
+  }
+}
+
+/* ---- tier 2: tablet and phone (<=768px) ---- */
+@media screen and (max-width: 768px) {
+
+  /* --- global guards --------------------------------------------------- */
+  /* `clip`, not `hidden`: the app sets body{height:900px}, so `hidden`
+     would make body its own scroll container and collapse
+     documentElement.scrollHeight to the viewport (breaking sticky +
+     mobile scrolling). `clip` never creates a scroll container. */
+  html {
+    overflow-x: clip;
+  }
+  body {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  img, svg, canvas, video {
+    max-width: 100%;
+  }
+  /* stop min-content from blowing grid/flex tracks wider than the viewport.
+     `sc-for` loops render as a `display: contents` wrapper, so the real
+     track items are one level deeper than they look. */
+  [style*="display: grid"] > *,
+  [style*="display: flex"] > *,
+  [style*="display: contents"] > * {
+    min-width: 0;
+  }
+
+  /* --- header ---------------------------------------------------------- */
+  #k-header {
+    flex-wrap: wrap !important;
+    height: auto !important;
+    min-height: 56px !important;
+    padding: 8px 14px !important;
+    gap: 8px !important;
+    row-gap: 6px !important;
+  }
+  /* the flex:1 spacer would force an unwanted wrap point */
+  #k-header > div[style*="flex: 1"] {
+    display: none !important;
+  }
+  /* logo lockup shrinks; the tagline rule is dropped on narrow screens */
+  #k-header img {
+    height: 26px !important;
+  }
+  #k-header > div[style*="align-items: center"] {
+    gap: 9px !important;
+    flex-shrink: 1 !important;
+    min-width: 0 !important;
+  }
+  #k-header span[style*="letter-spacing: 0.22em"] {
+    font-size: 9.5px !important;
+    padding-left: 10px !important;
+    letter-spacing: 0.16em !important;
+    white-space: nowrap !important;
+  }
+  /* the logo is a 2047x447 bitmap — pin its box so it can never drive
+     the header's line-breaking */
+  #k-header > div:first-child {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+  /* actions stay on row 1, pushed right */
+  #k-header > button[title*="Print"] {
+    margin-left: auto !important;
+  }
+  /* tabs drop to their own full-width row and scroll sideways */
+  #k-header nav {
+    order: 10 !important;
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    padding-bottom: 6px !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  #k-header nav::-webkit-scrollbar {
+    display: none;
+  }
+  #k-header nav button {
+    flex: 0 0 auto !important;
+    min-height: 44px !important;
+    padding: 10px 14px !important;
+  }
+  /* tap targets >= 44px */
+  #k-header > button,
+  #k-header > a {
+    min-height: 44px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  #k-header > a[href^="https://wa.me"] {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  /* --- page shell ------------------------------------------------------ */
+  main {
+    padding: 26px 16px 64px !important;
+    max-width: 100% !important;
+  }
+  .k-card {
+    padding: 18px 16px 20px !important;
+  }
+
+  /* --- headings -------------------------------------------------------- */
+  h1 {
+    font-size: clamp(28px, 8.8vw, 40px) !important;
+    line-height: 1.1 !important;
+    margin-bottom: 16px !important;
+    max-width: 100% !important;
+    hyphens: auto;
+  }
+  h2 {
+    font-size: clamp(21px, 5.6vw, 30px) !important;
+    line-height: 1.15 !important;
+  }
+
+  /* --- grids: everything collapses to one column ----------------------- */
+  [style*="grid-template-columns"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  /* ...except the hero stat row, which reads better as a 2-up */
+  [style*="grid-template-columns: repeat(4, 1fr)"][style*="margin-bottom: 44px"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    margin-bottom: 28px !important;
+  }
+  /* icon chips use `display:grid; place-items:center` with no explicit
+     columns — make sure the blanket rule above never squashes them */
+  [style*="place-items: center"] {
+    grid-template-columns: none !important;
+  }
+
+  /* --- the 5-step "how the program works" pipeline --------------------- */
+  /* parent row -> vertical stack.
+     Both attribute conditions are required: the header's plain `flex:1`
+     spacer also renders as "flex: 1 1 0%" and must not match here.
+     The second selector reaches through the `display: contents` loop wrapper. */
+  [style*="display: flex"]:not(#k-header):has(> [style*="flex: 1 1 0"][style*="min-width: 0"]),
+  [style*="display: flex"]:not(#k-header):has(> [style*="display: contents"] > [style*="flex: 1 1 0"][style*="min-width: 0"]) {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 14px !important;
+  }
+  /* each step -> chip on the left, title beside it, blurb wrapping under */
+  [style*="flex: 1 1 0"][style*="min-width: 0"] {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    text-align: left !important;
+    gap: 6px 12px !important;
+    width: 100% !important;
+  }
+  [style*="flex: 1 1 0"][style*="min-width: 0"] > div:nth-child(2) {
+    flex: 1 1 auto !important;
+    text-align: left !important;
+    font-size: 15px !important;
+  }
+  [style*="flex: 1 1 0"][style*="min-width: 0"] > div:nth-child(3) {
+    flex: 0 0 100% !important;
+    text-align: left !important;
+  }
+  /* horizontal connector stubs make no sense once stacked */
+  [style*="flex: 0 0 30px"] {
+    display: none !important;
+  }
+
+  /* --- flow diagrams (Record -> Ship, Elicit -> Release) --------------- */
+  /* Wrap the nodes onto multiple rows rather than scrolling them sideways,
+     so every step stays visible without the user discovering a scroll. */
+  [style*="display: flex"]:has(> [style*="width: 92px"]),
+  [style*="display: flex"]:has(> [style*="display: contents"] > [style*="width: 92px"]) {
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    gap: 14px 8px !important;
+  }
+  [style*="width: 92px"][style*="flex-shrink: 0"] {
+    width: 84px !important;
+  }
+  /* the connector rails between nodes dangle at the end of a wrapped row */
+  [style*="height: 2px"][style*="min-width: 16px"] {
+    display: none !important;
+  }
+
+  /* --- module accordions ---------------------------------------------- */
+  /* The header row is [tick] [M03] [title] [5H · PHASE 0] [+]. On a phone the
+     fixed-width items starve the title down to ~54px, which forces ugly
+     mid-word breaks ("AI-augment / ed"). Let the row wrap and push the
+     hours/phase meta onto its own line so the title keeps full width. */
+  [style*="padding: 18px 22px"],
+  [style*="padding: 13px 18px"] {
+    flex-wrap: wrap !important;
+    padding: 13px 14px !important;
+    gap: 10px !important;
+  }
+  /* basis stays 0 so a long title never forces the "+" onto its own line;
+     it wraps inside its own box instead */
+  [style*="padding: 18px 22px"] > [style*="flex: 1 1 0"],
+  [style*="padding: 13px 18px"] > [style*="flex: 1 1 0"] {
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+    font-size: 16px !important;
+    line-height: 1.25 !important;
+  }
+  /* the +/- toggle keeps its size and stays on the title line */
+  [style*="padding: 18px 22px"] > [style*="width: 20px"],
+  [style*="padding: 13px 18px"] > [style*="width: 20px"] {
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+  }
+  [style*="padding: 18px 22px"] > [style*="Plex Mono"][style*="font-size: 11px"],
+  [style*="padding: 13px 18px"] > [style*="Plex Mono"][style*="font-size: 11px"] {
+    order: 10 !important;
+    flex: 0 0 100% !important;
+    padding-left: 32px !important;
+  }
+  [style*="padding: 2px 22px 24px"] {
+    padding: 2px 14px 20px !important;
+    gap: 16px !important;
+  }
+  /* titles wrap instead of being clipped */
+  [style*="white-space: nowrap"]:not(#k-header *):not(nav *) {
+    white-space: normal !important;
+  }
+  /* done-tick: keep the 20/22px dot, expand the hit area to 44px.
+     The pseudo-element is absolutely positioned, so it is not a grid item. */
+  [style*="width: 22px"][style*="place-items: center"],
+  [style*="width: 20px"][style*="place-items: center"] {
+    position: relative !important;
+    flex-shrink: 0 !important;
+  }
+  [style*="width: 22px"][style*="place-items: center"]::after,
+  [style*="width: 20px"][style*="place-items: center"]::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+  }
+
+  /* --- readable type floors ------------------------------------------- */
+  [style*="font-size: 9px"] {
+    font-size: 10.5px !important;
+    letter-spacing: 0.14em !important;
+  }
+  [style*="font-size: 10px"],
+  [style*="font-size: 10.5px"] {
+    font-size: 11px !important;
+  }
+  [style*="font-size: 11px"]:not([style*="Plex Mono"]),
+  [style*="font-size: 11.5px"]:not([style*="Plex Mono"]),
+  [style*="font-size: 12px"]:not([style*="Plex Mono"]) {
+    font-size: 13px !important;
+  }
+
+  /* --- contact + footer stack ----------------------------------------- */
+  #k-contact {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+  #k-contact [style*="display: flex"][style*="flex-wrap: wrap"] {
+    gap: 18px !important;
+  }
+  footer {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+    padding: 18px 16px !important;
+    text-align: left !important;
+  }
+  footer > * {
+    margin: 0 !important;
+  }
+}
+
+/* ---- tier 3: small phones (<=430px) ---- */
+@media screen and (max-width: 430px) {
+  /* the wordmark tagline is the first thing to go when space runs out */
+  #k-header span[style*="letter-spacing: 0.22em"] {
+    display: none !important;
+  }
+  /* pack logo + PDF + Enrol + WhatsApp onto a single row at 360px:
+     110 + 44 + 88 + 44 + 3 gaps = ~304 inside a 332px content box */
+  #k-header {
+    gap: 6px !important;
+    padding: 8px 12px !important;
+  }
+  #k-header img {
+    height: 24px !important;
+  }
+  #k-header > button[title*="Print"] {
+    padding: 8px 10px !important;
+  }
+  #k-header > a[href^="mailto"] {
+    padding: 9px 12px !important;
+    font-size: 12.5px !important;
+  }
+  main {
+    padding: 22px 14px 56px !important;
+  }
+  .k-card {
+    padding: 16px 13px 18px !important;
+  }
+  /* two-up callout strips ("... — nothing is theory-only" | "8 WEEKS · 4 LIVE
+     PROJECTS") stack, so the mono label is not squeezed into a mid-word break */
+  [style*="justify-content: space-between"][style*="border-radius: 6px"] {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+  }
+
+  /* stat blocks: keep 2-up but tighten the big numerals */
+  [style*="font-size: 36px"] {
+    font-size: 30px !important;
+  }
+  [style*="font-size: 34px"] {
+    font-size: 29px !important;
+  }
+  [style*="font-size: 22px"] {
+    font-size: 19px !important;
+  }
+}
