@@ -57,7 +57,7 @@ const probe = () => {
   for (const w of widths) {
     const page = await browser.newPage();
     await page.setViewport({ width: w, height: 900, deviceScaleFactor: 1 });
-    await page.goto('file://' + file, { waitUntil: 'networkidle0', timeout: 60000 });
+    await page.goto(file.startsWith('http') ? file : 'file://' + file, { waitUntil: 'networkidle0', timeout: 60000 });
     await new Promise(r => setTimeout(r, 1800));
 
     const tabs = await page.evaluate(() =>
