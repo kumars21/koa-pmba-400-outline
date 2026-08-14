@@ -17,7 +17,10 @@ Because inline styles beat stylesheets, the overrides use `!important` plus attr
 
 What it does at `<=768px`:
 
-- **Header** wraps — Koastra + Datavalley lockup on row 1, PDF/Enrol/WhatsApp on row 2, tabs on row 3 as a horizontally scrolling strip. All tap targets >= 44px.
+- **Header** is three rows: the co-branded lockup, then Enrol / WhatsApp / PDF, then the tab rail. All tap targets >= 44px, total height 28.6vh at the 320x640 worst case.
+- **The tab rail is sticky on its own** — it holds the top of the viewport while rows 1 and 2 scroll away — and is a `scroll-snap` horizontal scroller with a right-edge gradient mask.
+- **Both logo lockups** (header and footer) match on cap height rather than bounding box, so Datavalley sits ~12.5% larger in raw px than Koastra: 26/29px in the header, 22/25px in the footer, split by a 1px 40%-opacity rule.
+- **The footer identity line** renders each segment as its own `nowrap` span with separate separators, so it wraps between segments and never mid-segment.
 - **Hero** H1 scales via `clamp(28px, 8.8vw, 40px)`; stat cards go 4-up → 2-up.
 - **All multi-column grids** collapse to one column (`minmax(0, 1fr)`, which also kills min-content overflow).
 - **The 5-step pipeline** stacks vertically — numbered chip and title on one line, blurb wrapping beneath.
@@ -33,32 +36,48 @@ Two gotchas worth knowing before editing it:
 
 1. `sc-for` loops render as a `display: contents` wrapper, so loop items are **grandchildren** of their flex/grid parent. Selectors need the `:has(> [style*="display: contents"] > ...)` form.
 2. The app sets `body { height: 900px }`. Using `overflow-x: hidden` on `html`/`body` makes body its own scroll container and collapses `documentElement.scrollHeight` to the viewport, breaking scrolling. Use `overflow-x: clip`.
+3. The page wrapper carries inline `overflow-x: hidden`, which computes `overflow-y` to `auto` and makes it a scroll container — and it is exactly as tall as its content, so it never scrolls. Any `position: sticky` descendant anchors to it and silently never engages. Same fix: `overflow-x: clip`.
 
 ### Rebuilding after a new design export
 
-The page markup lives as a JSON-encoded string on the `<script type="__bundler/template">` line. `responsive/build.js` decodes it, appends the CSS to the last `<style>` block, and re-encodes (re-escaping `</script>`). It is idempotent and verifies the round-trip.
+The page markup lives as a JSON-encoded string on the `<script type="__bundler/template">` line. The build is two steps, both operating on that string and both verifying the round-trip:
 
 ```sh
-node responsive/build.js <fresh-export>.html index.html
+node responsive/patch-structure.js <fresh-export>.html /tmp/struct.html
+node responsive/build.js /tmp/struct.html index.html
 ```
+
+`patch-structure.js` rebuilds the header and footer; `build.js` appends the CSS to the last `<style>` block and re-encodes (re-escaping `</script>`). The structure step lifts the interactive elements — bindings, `style-hover`, the WhatsApp SVG — out of the export verbatim and re-parents them, so nothing is retyped, and it asserts every binding survived.
 
 **Re-exporting from the design tool overwrites the responsive layer — always re-run the build after an export.** `responsive/export-v2.1.html` is the unmodified v2.1 export currently deployed, kept so the layer can be rebuilt or diffed against the next one.
 
-Two selector traps that have already bitten once each:
+### Why the header is structured the way it is
+
+`position: sticky` only holds within the element's containing block, so a tab rail inside the sticky header could never outlive the header's own box. The fix is `display: contents`:
+
+- **Desktop** — `#k-topbar` is the navy flex row; `#k-header` and `#k-tabbar` are `display: contents`, so lockup, tabs and actions are all direct flex items of one bar.
+- **Mobile** — `#k-topbar` becomes `display: contents` itself. With its box gone, `#k-tabbar`'s containing block is the page wrapper, and sticky works for the full scroll.
+
+The merged lockup is much wider than the old lone logo, so the single-row bar only fits above 1240px; below that the header stacks. The tagline is dropped below 1400px. Those two numbers come from measurement (`responsive/overlap.js` logic, folded into the audit) — the failure mode when it does not fit is silent: the lockup shrinks and the Datavalley mark slides under the tab bar rather than overflowing.
+
+Three selector traps that have already bitten once each:
 
 - `[style*="flex: 1 1 0"]` also matches a plain `flex: 1` spacer (it renders as `flex: 1 1 0%`). Pair it with a second condition.
 - The two accordions invert their icon widths — outer (`18px 22px`) is tick 22px / toggle 20px, inner (`13px 18px`) is tick 20px / toggle 18px. A single `width: 20px` selector hits the toggle in one and the tick in the other.
+- The blanket `min-width: 0` that stops grid/flex tracks overflowing also lets small fixed items shrink below their own content — it squeezed the "in collaboration with" label to 55px and the "▸" list markers to 3px. Anything that must keep its intrinsic width needs `flex: 0 0 auto`.
 
 ### Verifying
 
-`responsive/audit.js` drives headless Chrome, clicks through all four tabs, expands every accordion, and reports horizontal overflow, sub-12.5px text and sub-44px tap targets.
+`responsive/audit.js` drives headless Chrome, clicks through all four tabs, expands every accordion, and reports horizontal overflow, **squashed text** (`scrollWidth > clientWidth` — a box narrower than its own content, which no overflow-past-viewport check can see), sub-12.5px text and sub-44px tap targets.
+
+Note it only treats `overflow-x: auto`/`scroll` ancestors as "content is still reachable". Adding `clip`/`hidden` to that list silently suppresses every finding on this page, because the wrapper clips everything.
 
 ```sh
 npm i puppeteer-core
 node responsive/audit.js "$PWD/index.html" 320,360,390,768,1024,1280
 ```
 
-Last run (v2.1): no horizontal overflow in any of 24 tab × width combinations (320 / 360 / 390 / 768 / 1024 / 1280). Layout geometry at 1280px is identical to the raw v2.1 export across all 322 elements — desktop is unchanged.
+Last run (v2.1 + header/footer rework): no horizontal overflow and no squashed text in any of 24 tab × width combinations (320 / 360 / 390 / 768 / 1024 / 1280). The lockup was additionally checked for shrink and overlap at 769 / 900 / 1024 / 1200 / 1240 / 1241 / 1300 / 1400 / 1401 / 1600.
 
 ## Notes
 - WhatsApp button (`https://wa.me/61412887657`) and Enrol (`mailto:sandeep@koastra.com.au`) work once hosted; they are blocked only inside the design-tool preview sandbox.

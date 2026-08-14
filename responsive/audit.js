@@ -6,11 +6,11 @@ const shotDir = process.argv[4] || null;
 
 const probe = () => {
   const vw = document.documentElement.clientWidth;
-  const out = { vw, scrollWidth: document.documentElement.scrollWidth, offenders: [], small: [], tap: [] };
+  const out = { vw, scrollWidth: document.documentElement.scrollWidth, offenders: [], small: [], tap: [], squashed: [] };
   const els = document.querySelectorAll('body *');
   for (const el of els) {
     const r = el.getBoundingClientRect();
-    if (r.width === 0 || r.height === 0) continue;
+    if (r.width === 0 || r.height === 0 || el.id === 'k-wm') continue;
     const cs = getComputedStyle(el);
     if (cs.visibility === 'hidden' || cs.display === 'none') continue;
     // horizontal overflow: element extends past viewport right edge (or left of 0)
@@ -20,7 +20,7 @@ const probe = () => {
       let p = el.parentElement, scrollable = false;
       while (p && p !== document.body) {
         const pcs = getComputedStyle(p);
-        if ((pcs.overflowX === 'auto' || pcs.overflowX === 'scroll' || pcs.overflowX === 'hidden')) { scrollable = true; break; }
+        if ((['auto','scroll'].includes(pcs.overflowX))) { scrollable = true; break; }
         p = p.parentElement;
       }
       if (!scrollable) {
@@ -30,6 +30,19 @@ const probe = () => {
           left: Math.round(r.left), right: Math.round(right), w: Math.round(r.width),
           text: (el.textContent || '').trim().slice(0, 45),
           style: (el.getAttribute('style') || '').slice(0, 90),
+        });
+      }
+    }
+    // squashed text: the box is narrower than its own content, so the text
+    // spills out or is cut. Overflow-past-viewport checks miss this entirely.
+    if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0) {
+      const scrolls = ['auto', 'scroll'].includes(cs.overflowX);
+      const hasOwnText = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+      if (!scrolls && hasOwnText) {
+        out.squashed.push({
+          tag: el.tagName.toLowerCase(),
+          box: Math.round(el.clientWidth), content: Math.round(el.scrollWidth),
+          text: (el.textContent || '').trim().slice(0, 40),
         });
       }
     }
@@ -47,6 +60,8 @@ const probe = () => {
   out.offenders = out.offenders.filter(o => { const k = o.tag + o.right + o.text; if (seen.has(k)) return false; seen.add(k); return true; });
   const seen2 = new Set();
   out.small = out.small.filter(o => { const k = o.fs + o.text; if (seen2.has(k)) return false; seen2.add(k); return true; });
+  const seen4 = new Set();
+  out.squashed = out.squashed.filter(o => { const k = o.tag + o.text + o.box; if (seen4.has(k)) return false; seen4.add(k); return true; });
   const seen3 = new Set();
   out.tap = out.tap.filter(o => { const k = o.text + o.h + o.w; if (seen3.has(k)) return false; seen3.add(k); return true; });
   return out;
@@ -61,11 +76,11 @@ const probe = () => {
     await new Promise(r => setTimeout(r, 1800));
 
     const tabs = await page.evaluate(() =>
-      [...document.querySelectorAll('#k-header nav button')].map(b => (b.textContent || '').trim()));
+      [...document.querySelectorAll('#k-tabs button')].map(b => (b.textContent || '').trim()));
 
     for (const tab of (tabs.length ? tabs : ['Overview'])) {
       await page.evaluate((name) => {
-        const b = [...document.querySelectorAll('#k-header nav button')]
+        const b = [...document.querySelectorAll('#k-tabs button')]
           .find(x => (x.textContent || '').trim() === name);
         if (b) b.click();
       }, tab);
@@ -85,6 +100,7 @@ const probe = () => {
         console.log('  OVERFLOW ELEMENTS (' + res.offenders.length + '):');
         res.offenders.slice(0, 12).forEach(o => console.log(`   - <${o.tag}> w=${o.w} left=${o.left} right=${o.right} "${o.text}" [${o.style}]`));
       }
+      if (res.squashed.length) console.log('  SQUASHED TEXT (' + res.squashed.length + '): ' + res.squashed.slice(0, 8).map(s => `box${s.box}<content${s.content} "${s.text}"`).join(' | '));
       if (res.small.length) console.log('  SMALL TEXT (' + res.small.length + '): ' + res.small.slice(0, 6).map(s => `${s.fs}px "${s.text}"`).join(' | '));
       if (res.tap.length) console.log('  SMALL TAPS (' + res.tap.length + '): ' + res.tap.slice(0, 6).map(s => `${s.w}x${s.h} "${s.text}"`).join(' | '));
       if (shotDir && tab === 'Overview') await page.screenshot({ path: `${shotDir}/w${w}.png`, fullPage: false });

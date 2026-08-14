@@ -37,6 +37,25 @@
   img, svg, canvas, video {
     max-width: 100%;
   }
+  /* The app wraps the page in a div carrying inline `overflow-x: hidden`.
+     That computes overflow-y to `auto`, making the div a scroll container —
+     and therefore the nearest scrollport for the sticky tab rail. Because the
+     div is exactly as tall as its own content it never scrolls, so sticky can
+     never engage. `clip` gives the same horizontal clamp without creating a
+     scroll container, which hands the rail back to the viewport. */
+  div:has(> #k-topbar) {
+    overflow-x: clip !important;
+  }
+  /* the contact card hard-codes min-width:320px, which cannot fit inside a
+     320px viewport once padding is taken off */
+  [style*="min-width: 320px"] {
+    min-width: 0 !important;
+  }
+  /* the "▸" list markers are flex items, so the blanket min-width:0 above
+     lets them shrink to 3px and clip their own 7px glyph */
+  [style*="font-weight: 900"][style*="line-height: 1.6"] {
+    flex: 0 0 auto !important;
+  }
   /* stop min-content from blowing grid/flex tracks wider than the viewport.
      `sc-for` loops render as a `display: contents` wrapper, so the real
      track items are one level deeper than they look. */
@@ -45,94 +64,6 @@
   [style*="display: contents"] > * {
     min-width: 0;
   }
-
-  /* --- header ---------------------------------------------------------- */
-  #k-header {
-    flex-wrap: wrap !important;
-    height: auto !important;
-    min-height: 56px !important;
-    padding: 8px 14px !important;
-    gap: 8px !important;
-    row-gap: 6px !important;
-  }
-  /* the flex:1 spacer would force an unwanted wrap point */
-  #k-header > div[style*="flex: 1"] {
-    display: none !important;
-  }
-  /* logo lockup shrinks; the tagline rule is dropped on narrow screens */
-  #k-header > div:first-child img {
-    height: 26px !important;
-  }
-  /* Datavalley co-brand block pairs onto row 1 beside the Koastra wordmark */
-  #k-header > div:has(> img[alt="Datavalley"]) {
-    gap: 7px !important;
-    padding-right: 0 !important;
-    flex-shrink: 1 !important;
-    min-width: 0 !important;
-  }
-  #k-header img[alt="Datavalley"] {
-    height: 18px !important;
-  }
-  #k-header > div:has(> img[alt="Datavalley"]) > span {
-    font-size: 8.5px !important;
-    letter-spacing: 0.08em !important;
-  }
-  #k-header > div[style*="align-items: center"] {
-    gap: 9px !important;
-    flex-shrink: 1 !important;
-    min-width: 0 !important;
-  }
-  #k-header span[style*="letter-spacing: 0.22em"] {
-    font-size: 9.5px !important;
-    padding-left: 10px !important;
-    letter-spacing: 0.16em !important;
-    white-space: nowrap !important;
-  }
-  /* the logo is a 2047x447 bitmap — pin its box so it can never drive
-     the header's line-breaking */
-  #k-header > div:first-child {
-    flex: 0 1 auto !important;
-    min-width: 0 !important;
-    overflow: hidden !important;
-  }
-  /* actions stay on row 1, pushed right */
-  #k-header > button[title*="Print"] {
-    margin-left: auto !important;
-  }
-  /* tabs drop to their own full-width row and scroll sideways */
-  #k-header nav {
-    order: 10 !important;
-    flex: 0 0 100% !important;
-    width: 100% !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    flex-wrap: nowrap !important;
-    gap: 6px !important;
-    padding-bottom: 6px !important;
-    scrollbar-width: none !important;
-    -webkit-overflow-scrolling: touch;
-  }
-  #k-header nav::-webkit-scrollbar {
-    display: none;
-  }
-  #k-header nav button {
-    flex: 0 0 auto !important;
-    min-height: 44px !important;
-    padding: 10px 14px !important;
-  }
-  /* tap targets >= 44px */
-  #k-header > button,
-  #k-header > a {
-    min-height: 44px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-  }
-  #k-header > a[href^="https://wa.me"] {
-    width: 44px !important;
-    height: 44px !important;
-  }
-
   /* --- page shell ------------------------------------------------------ */
   main {
     padding: 26px 16px 64px !important;
@@ -363,45 +294,72 @@
     gap: 18px !important;
   }
   footer {
-    flex-direction: column !important;
-    align-items: flex-start !important;
-    gap: 10px !important;
-    padding: 18px 16px !important;
-    text-align: left !important;
+    padding: 24px 16px 28px !important;
   }
-  footer > * {
-    margin: 0 !important;
+  #k-foot-inner {
+    gap: 14px !important;
+  }
+  #k-foot-id,
+  #k-foot-note {
+    line-height: 1.75 !important;
+  }
+
+  /* --- course-materials terms ------------------------------------------ */
+  /* 0.82rem / 1.6 over a 62ch measure. The section already paints an opaque
+     #EFEBE1, so the fixed watermark layer is fully hidden behind this text;
+     the footer below it gets a translucent paper wash instead (set in the
+     markup) which transmits ~55% of the 0.055 layer, i.e. ~0.03 effective. */
+  section.k-card[style*="font-size: 10.5px"] {
+    padding: 24px 16px 26px !important;
+    font-size: 0.82rem !important;
+    line-height: 1.6 !important;
+  }
+  section.k-card[style*="font-size: 10.5px"] > div:first-child {
+    margin-bottom: 12px !important;
+  }
+  section.k-card[style*="font-size: 10.5px"] p {
+    margin: 0 0 14px !important;
+    max-width: 62ch !important;
+  }
+  section.k-card[style*="font-size: 10.5px"] p:last-child {
+    margin-bottom: 0 !important;
   }
 }
 
 /* ---- tier 3: small phones (<=430px) ---- */
 @media screen and (max-width: 430px) {
-  /* the wordmark tagline is the first thing to go when space runs out */
-  #k-header span[style*="letter-spacing: 0.22em"] {
+  /* Below ~440px the lockup wraps, putting the Koastra mark on its own line.
+     The divider then reads as a stray rule at the start of line 2, so it is
+     dropped — there is nothing left for it to sit between. */
+  #k-lockup .k-rule {
     display: none !important;
   }
-  /* pack logo + PDF + Enrol + WhatsApp onto a single row at 360px:
-     110 + 44 + 88 + 44 + 3 gaps = ~304 inside a 332px content box */
+  /* the marks stay paired; only the label between them tightens */
+  #k-lockup {
+    gap: 7px !important;
+  }
+  #k-lockup img[alt="Koastra"] {
+    height: 22px !important;
+  }
+  #k-lockup img[alt="Datavalley"] {
+    height: 25px !important;
+  }
+  #k-lockup .k-rule {
+    height: 17px !important;
+  }
+  #k-lockup .k-collab {
+    font-size: 0.58rem !important;
+    letter-spacing: 0.08em !important;
+  }
   #k-header {
-    gap: 6px !important;
-    padding: 8px 12px !important;
+    padding: 9px 12px 8px !important;
   }
-  #k-header > div:first-child img {
-    height: 24px !important;
+  #k-actions > button {
+    padding: 10px 11px !important;
   }
-  #k-header img[alt="Datavalley"] {
-    height: 16px !important;
-  }
-  #k-header > div:has(> img[alt="Datavalley"]) > span {
-    font-size: 8px !important;
-    letter-spacing: 0.06em !important;
-  }
-  #k-header > button[title*="Print"] {
-    padding: 8px 10px !important;
-  }
-  #k-header > a[href^="mailto"] {
-    padding: 9px 12px !important;
+  #k-actions > a[href^="mailto"] {
     font-size: 12.5px !important;
+    padding: 10px 12px !important;
   }
   main {
     padding: 22px 14px 56px !important;
@@ -426,5 +384,167 @@
   }
   [style*="font-size: 22px"] {
     font-size: 19px !important;
+  }
+}
+
+/* ---- desktop / tablet: the restructured DOM needs its source order back ----
+   DOM order is lockup, actions, tabs (mobile rows 1, 2, 3). Above the mobile
+   breakpoint the bar is a single flex row, so tabs move ahead of actions. */
+@media screen and (min-width: 769px) {
+  #k-tabs {
+    order: 1;
+  }
+  #k-actions {
+    order: 2;
+  }
+  #k-foot-inner {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    text-align: left;
+    gap: 14px 18px;
+  }
+  #k-foot-lockup {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+  #k-foot-id {
+    justify-content: flex-start;
+  }
+  #k-foot-note {
+    margin-left: auto;
+    text-align: right;
+  }
+}
+
+/* ---- header: the co-branded lockup is far wider than the old lone logo, so
+   the single-row bar only fits on a wide desktop. Below that it stacks. ---- */
+@media screen and (max-width: 1240px) {
+  /* --- header ----------------------------------------------------------
+     Desktop keeps one navy bar: #k-topbar is the flex row, and #k-header /
+     #k-tabbar are `display: contents` so lockup, tabs and actions are all
+     direct flex items of it.
+
+     On mobile #k-topbar itself becomes `display: contents`. That removes its
+     box, which is the whole point: #k-tabbar's containing block becomes the
+     page wrapper, so `position: sticky` holds the tab row against the
+     viewport for the full scroll while rows 1 and 2 scroll away. Sticky
+     inside the old header could only ever stick within the header's own box.
+     -------------------------------------------------------------------- */
+  #k-topbar {
+    display: contents !important;
+  }
+
+  /* row 1 — lockup only */
+  #k-header {
+    display: block !important;
+    background: #263773 !important;
+    padding: 10px 12px 9px !important;
+    box-shadow: none !important;
+  }
+  /* The lockup wraps as two units — Koastra mark, then the
+     rule + "in collaboration with" + Datavalley group. Without the group the
+     label is a shrinkable flex item and gets squeezed to ~55px at 320px,
+     spilling its own text over the Datavalley mark. */
+  #k-lockup {
+    margin-right: 0 !important;
+    gap: 8px 9px !important;
+    flex-wrap: wrap !important;
+  }
+  #k-collab-group {
+    gap: 9px !important;
+    flex: 0 0 auto !important;
+  }
+  #k-lockup .k-collab {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+  /* the "built for execution" rule is the first thing to go on a phone */
+  #k-tagline {
+    display: none !important;
+  }
+  #k-lockup img[alt="Koastra"] {
+    height: 24px !important;
+  }
+  #k-lockup img[alt="Datavalley"] {
+    height: 27px !important;
+  }
+  #k-lockup .k-rule {
+    height: 19px !important;
+  }
+  #k-lockup .k-collab {
+    font-size: 0.62rem !important;
+    letter-spacing: 0.1em !important;
+  }
+
+  /* row 2 — Enrol (primary), WhatsApp (icon), PDF (ghost), single row */
+  #k-actions {
+    margin-top: 10px !important;
+    gap: 8px !important;
+    flex-wrap: nowrap !important;
+  }
+  #k-actions > a[href^="mailto"] {
+    flex: 1 1 auto !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 44px !important;
+    padding: 10px 16px !important;
+  }
+  #k-actions > a[href^="https://wa.me"] {
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+  }
+  #k-actions > button {
+    flex: 0 0 auto !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 44px !important;
+    padding: 10px 14px !important;
+  }
+
+  /* row 3 — tab rail, sticky, horizontally snap-scrolled */
+  #k-tabbar {
+    display: block !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 11 !important;
+    background: #263773 !important;
+    padding: 0 12px 7px !important;
+    box-shadow: 0 4px 14px rgba(38, 55, 115, 0.35) !important;
+  }
+  #k-tabs {
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scroll-snap-type: x mandatory !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none !important;
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+    /* right-edge fade so it is obvious the rail scrolls */
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent);
+  }
+  #k-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  #k-tabs button {
+    flex: 0 0 auto !important;
+    scroll-snap-align: start !important;
+    white-space: nowrap !important;
+    min-height: 44px !important;
+    padding: 10px 15px !important;
+  }
+
+}
+
+/* the tagline only earns its space on a wide screen */
+@media screen and (max-width: 1400px) {
+  #k-tagline {
+    display: none !important;
   }
 }
