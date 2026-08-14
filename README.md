@@ -17,7 +17,7 @@ Because inline styles beat stylesheets, the overrides use `!important` plus attr
 
 What it does at `<=768px`:
 
-- **Header** is three rows: the co-branded lockup, then Enrol / WhatsApp / PDF, then the tab rail. All tap targets >= 44px, total height 28.6vh at the 320x640 worst case.
+- **Header** rows 1 and 2 are a single wrapping flex line rather than two hard rows: the actions sit beside the lockup whenever they fit (~700px up) and drop to their own line only when they do not. Below 480px they take a full-width line and Enrol fills it as the primary CTA. All tap targets >= 44px; 28.6vh at the 320x640 worst case.
 - **The tab rail is sticky on its own** — it holds the top of the viewport while rows 1 and 2 scroll away — and is a `scroll-snap` horizontal scroller with a right-edge gradient mask.
 - **Both logo lockups** (header and footer) match on cap height rather than bounding box, so Datavalley sits ~12.5% larger in raw px than Koastra: 26/29px in the header, 22/25px in the footer, split by a 1px 40%-opacity rule.
 - **The footer identity line** renders each segment as its own `nowrap` span with separate separators, so it wraps between segments and never mid-segment.
@@ -77,7 +77,7 @@ npm i puppeteer-core
 node responsive/audit.js "$PWD/index.html" 320,360,390,768,1024,1280
 ```
 
-Last run (v2.1 + header/footer rework): no horizontal overflow and no squashed text in any of 24 tab × width combinations (320 / 360 / 390 / 768 / 1024 / 1280). The lockup was additionally checked for shrink and overlap at 769 / 900 / 1024 / 1200 / 1240 / 1241 / 1300 / 1400 / 1401 / 1600.
+Last run (v2.1 + header/footer rework): no horizontal overflow and no squashed text at 320 / 360 / 390 / 480 / 600 / 768 / 888 / 1024 / 1280, all four tabs. The lockup was additionally checked for shrink and overlap at 769 / 900 / 1024 / 1200 / 1240 / 1241 / 1300 / 1400 / 1401 / 1600.
 
 ## Notes
 - WhatsApp button (`https://wa.me/61412887657`) and Enrol (`mailto:sandeep@koastra.com.au`) work once hosted; they are blocked only inside the design-tool preview sandbox.

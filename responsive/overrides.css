@@ -437,8 +437,16 @@
   }
 
   /* row 1 — lockup only */
+  /* Rows 1 and 2 are one wrapping flex line, not two hard rows: the actions
+     sit beside the lockup whenever they fit and drop to their own line only
+     when they do not. That avoids a phone layout (full-bleed Enrol) showing
+     up on an 800-900px desktop window, which is still below the 1240px
+     single-bar breakpoint. */
   #k-header {
-    display: block !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 10px 12px !important;
     background: #263773 !important;
     padding: 10px 12px 9px !important;
     box-shadow: none !important;
@@ -448,6 +456,7 @@
      label is a shrinkable flex item and gets squeezed to ~55px at 320px,
      spilling its own text over the Datavalley mark. */
   #k-lockup {
+    flex: 0 1 auto !important;
     margin-right: 0 !important;
     gap: 8px 9px !important;
     flex-wrap: wrap !important;
@@ -480,12 +489,14 @@
 
   /* row 2 — Enrol (primary), WhatsApp (icon), PDF (ghost), single row */
   #k-actions {
-    margin-top: 10px !important;
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+    margin-top: 0 !important;
     gap: 8px !important;
     flex-wrap: nowrap !important;
   }
   #k-actions > a[href^="mailto"] {
-    flex: 1 1 auto !important;
+    flex: 0 0 auto !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -540,6 +551,19 @@
     padding: 10px 15px !important;
   }
 
+}
+
+/* Phone: force the actions onto their own line and let the primary CTA fill
+   it. Above this the wrapping header decides for itself. */
+@media screen and (max-width: 480px) {
+  #k-actions {
+    flex: 1 1 100% !important;
+    margin-left: 0 !important;
+    margin-top: 1px !important;
+  }
+  #k-actions > a[href^="mailto"] {
+    flex: 1 1 auto !important;
+  }
 }
 
 /* the tagline only earns its space on a wide screen */
